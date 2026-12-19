@@ -211,8 +211,8 @@ input[type=range]{width:100%;accent-color:var(--tx);margin:14px 0 4px}
 <div class="busy" id="busy"><div class="spin"></div></div>
 <script>
 /* ===== Configuração ===== */
-// https://script.google.com/macros/s/AKfycbxnv8VR4G7R_uVYpUue0x3Bpkmz6HR2lTAV_AhRDDCFf2IlCXWj4SWVTqfmgja6oL53/exec
-const API_URL='COLE_AQUI_A_URL_DO_APP_DA_WEB';
+// Cole aqui a URL do App da Web (Implantar > Gerenciar implantações). Termina em /exec
+const API_URL='https://script.google.com/macros/s/AKfycbxnv8VR4G7R_uVYpUue0x3Bpkmz6HR2lTAV_AhRDDCFf2IlCXWj4SWVTqfmgja6oL53/exec';
 const TOL=15, LIM=0.30, MAXW=1250;
 const T={
   'Base Solvente':{k:'bs',c:'#3b6ef5',l:'#9db9fb',d:'#2148b8'},
@@ -329,7 +329,7 @@ function salvarCache(){store.set('camisas_v1',JSON.stringify({em:atualizadoEm,c:
 async function carregarLista(silencioso){
   const j=await api('lista',{},{timeout:20000});
   if(j.ok){camisas=j.camisas.map(fromApi);atualizadoEm=j.geradoEm;carregado=true;salvarCache();$('#off').classList.remove('on');}
-  else if(!silencioso||!carregado){$('#off').classList.add('on')}
+  else if(!silencioso||!carregado){const o=$('#off');o.textContent='Sem conexão com o servidor — mostrando os últimos dados salvos neste aparelho.'+(j.erro?' ('+j.erro+')':'');o.classList.add('on')}
   render();
 }
 
