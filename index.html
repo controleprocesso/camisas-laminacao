@@ -288,47 +288,43 @@ const ic=(n,s=20,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill
   $('#defs').innerHTML=`<svg width="0" height="0" style="position:absolute"><defs>${g}</defs></svg>`;
 })();
 function sleeve(o){
-  // mini: barra simples na escala geral. Normal: camisa desenhada na largura ORIGINAL do tipo,
-  // com a parte já rebaixada em cinza e a etiqueta na borda esquerda (referência das marcas).
+  // mini: barra simples na escala geral. Normal: camisa na largura ORIGINAL do tipo; o rebaixe é
+  // centralizado, então a parte já rebaixada aparece em cinza dos dois lados. A etiqueta fica na
+  // borda esquerda da parte atual e é a referência das marcas.
   if(o.mini){
     const sc=o.scale||MAXW,bw=400*o.larg/sc,g=o.gray?'gr':T[o.tipo].k;
     return `<svg viewBox="0 0 400 16" class="slv mini" preserveAspectRatio="none"><rect x="0" y="0" width="${bw}" height="16" rx="5" fill="url(#g-${g})"/></svg>`;
   }
-  const W=400,vh=118,bh=56,y=14,cy=y+bh/2,pad=22,full=W-2*pad,nom=o.nominal||o.larg,X=v=>pad+full*v/nom;
-  const g=o.gray?'gr':T[o.tipo].k,bw=X(o.larg)-pad,gw=full-bw;
+  const W=400,vh=118,bh=56,y=14,cy=y+bh/2,pad=22,full=W-2*pad,nom=o.nominal||o.larg,k=full/nom;
+  const g=o.gray?'gr':T[o.tipo].k,x0=pad+(nom-o.larg)/2*k,bw=o.larg*k,lado=(nom-o.larg)/2*k;
+  const X=p=>x0+p*k; // posição a partir da borda da etiqueta
   let s=`<svg viewBox="0 0 ${W} ${vh}" class="slv">`;
   s+=`<rect x="${pad-14}" y="${cy-4}" width="${full+28}" height="8" rx="4" fill="#d3d7df"/>`;
-  if(gw>1){ // parte já rebaixada (fantasma)
+  if(lado>0.5){
     s+=`<rect x="${pad}" y="${y}" width="${full}" height="${bh}" rx="12" fill="url(#ghost)" stroke="#c9ced8" stroke-width="1.5" stroke-dasharray="5 4"/>`;
-    if(gw>70)s+=`<text x="${X(o.larg)+gw/2}" y="${cy+4}" text-anchor="middle" font-size="12" font-weight="600" fill="#9aa1ae">rebaixado</text>`;
+    if(lado>58)[pad+lado/2,pad+full-lado/2].forEach(cx=>s+=`<text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="11" font-weight="600" fill="#9aa1ae">rebaixado</text>`);
   }
-  let kw=bw;
-  if(o.cut!=null&&o.cut<o.larg){kw=X(o.cut)-pad;s+=`<rect x="${pad}" y="${y}" width="${bw}" height="${bh}" rx="12" fill="url(#hatch)"/>`}
-  s+=`<rect x="${pad}" y="${y}" width="${kw}" height="${bh}" rx="12" fill="url(#g-${g})"/>`;
-  s+=`<rect x="${pad+8}" y="${y+7}" width="${Math.max(kw-16,0)}" height="${bh*.16}" rx="4" fill="#fff" opacity=".3"/>`;
-  if(kw<bw)s+=`<line x1="${pad+kw}" y1="${y-8}" x2="${pad+kw}" y2="${y+bh+8}" stroke="#e5484d" stroke-width="2.5" stroke-dasharray="5 4"/>`;
-  // etiqueta
-  s+=`<rect x="${pad+4}" y="${y+bh-22}" width="16" height="16" rx="3" fill="#fff" stroke="#151922" stroke-width="1.5"/><path d="M${pad+8} ${y+bh-16}h8M${pad+8} ${y+bh-12}h5" stroke="#151922" stroke-width="1.5"/>`;
-  s+=`<path d="M${pad} ${y+bh+4}v18" stroke="#151922" stroke-width="1.5"/><text x="${pad}" y="${y+bh+40}" font-size="12" font-weight="700" fill="#151922">etiqueta</text>`;
+  let kx=x0,kw=bw;
+  if(o.cut!=null&&o.cut<o.larg){const c=(o.larg-o.cut)/2*k;kx=x0+c;kw=bw-2*c;s+=`<rect x="${x0}" y="${y}" width="${bw}" height="${bh}" rx="12" fill="url(#hatch)"/>`}
+  s+=`<rect x="${kx}" y="${y}" width="${kw}" height="${bh}" rx="12" fill="url(#g-${g})"/>`;
+  s+=`<rect x="${kx+8}" y="${y+7}" width="${Math.max(kw-16,0)}" height="${bh*.16}" rx="4" fill="#fff" opacity=".3"/>`;
+  if(kw<bw)[kx,kx+kw].forEach(lx=>s+=`<line x1="${lx}" y1="${y-8}" x2="${lx}" y2="${y+bh+8}" stroke="#e5484d" stroke-width="2.5" stroke-dasharray="5 4"/>`);
+  // etiqueta (borda esquerda da camisa atual)
+  const ex=kx; // no rebaixe, a etiqueta fica na nova borda
+  s+=`<rect x="${ex+4}" y="${y+bh-22}" width="16" height="16" rx="3" fill="#fff" stroke="#151922" stroke-width="1.5"/><path d="M${ex+8} ${y+bh-16}h8M${ex+8} ${y+bh-12}h5" stroke="#151922" stroke-width="1.5"/>`;
+  s+=`<path d="M${ex} ${y+bh+4}v18" stroke="#151922" stroke-width="1.5"/><text x="${Math.max(4,ex-20)}" y="${y+bh+40}" font-size="12" font-weight="700" fill="#151922">etiqueta</text>`;
   (o.marks||[]).forEach(m=>{const x=X(Math.min(m.pos,o.larg)),cor=m.grav==='grave'?'#e5484d':'#f5a524';s+=`<circle cx="${x}" cy="${cy}" r="9" fill="${cor}" stroke="#fff" stroke-width="3"/>`;
-    if(m.label){const tx=Math.max(pad+28,Math.min(W-30,x));s+=`<path d="M${pad} ${y+bh+12}H${x}" stroke="${cor}" stroke-width="2" stroke-dasharray="3 3"/><path d="M${x} ${y+bh+4}v12" stroke="${cor}" stroke-width="2"/><text x="${tx}" y="${y+bh+30}" text-anchor="middle" font-size="13" font-weight="800" fill="${cor}">${m.pos} mm</text>`}});
+    if(m.label){const tx=Math.max(x0+28,Math.min(W-30,x));s+=`<path d="M${x0} ${y+bh+12}H${x}" stroke="${cor}" stroke-width="2" stroke-dasharray="3 3"/><path d="M${x} ${y+bh+4}v12" stroke="${cor}" stroke-width="2"/><text x="${tx}" y="${y+bh+30}" text-anchor="middle" font-size="13" font-weight="800" fill="${cor}">${m.pos} mm</text>`}});
   return s+'</svg>';
 }
-// legenda da camisa: atual / já rebaixado / original
+// legenda da camisa: atual / já rebaixado (metade de cada lado) / original
 function legSleeve(c){
-  const nom=nominal(c),reb=nom-c.larg;
-  return `<div class="sleg"><span><i style="background:linear-gradient(${T[c.tipo].l},${T[c.tipo].d})"></i>Atual <b>${c.larg} mm</b></span>${reb>0?`<span><i class="gh"></i>Já rebaixado <b>${reb} mm</b></span>`:''}<span class="muted">Original ${nom} mm</span></div>`;
+  const nom=nominal(c),reb=nom-c.larg,m=reb/2;
+  return `<div class="sleg"><span><i style="background:linear-gradient(${T[c.tipo].l},${T[c.tipo].d})"></i>Atual <b>${c.larg} mm</b></span>${reb>0?`<span><i class="gh"></i>Já rebaixado <b>${reb} mm</b> <span class="muted">(${m%1?m.toFixed(1):m} de cada lado)</span></span>`:''}<span class="muted">Original ${nom} mm</span></div>`;
 }
-// Barra de comparação: todas as opções na mesma escala, com a linha da largura do serviço
-function cmpBar(c,w,sc,exata){
-  const X=v=>v/sc*400;let s=`<svg viewBox="0 0 400 20" preserveAspectRatio="none" class="cmp">`;
-  s+=`<rect x="0" y="3" width="400" height="14" rx="4" fill="#f1f3f6"/>`;
-  if(!exata)s+=`<rect x="0" y="3" width="${X(c.larg)}" height="14" rx="4" fill="url(#hatch)"/>`;
-  s+=`<rect x="0" y="3" width="${X(exata?c.larg:w)}" height="14" rx="4" fill="url(#g-${T[c.tipo].k})"/>`;
-  s+=`<line x1="${X(w)}" y1="0" x2="${X(w)}" y2="20" stroke="#151922" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`;
-  return s+'</svg>';
-}
-function posFromClick(e,svg,c){const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*400;return Math.round(Math.max(0,Math.min(c.larg,(x-22)/356*nominal(c)))/5)*5}
+// Barra de comparação (não usada nas telas atuais, mantida por compatibilidade)
+function cmpBar(){return ''}
+function posFromClick(e,svg,c){const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*400,nom=nominal(c),k=356/nom,x0=22+(nom-c.larg)/2*k;return Math.round(Math.max(0,Math.min(c.larg,(x-x0)/k))/5)*5}
 
 /* ===== API ===== */
 async function api(acao,dados={},opts={}){
@@ -545,9 +541,9 @@ function sRebaixe(id){
 function rbSet(w){
   const c=byId(tmp.id);w=Math.max(100,Math.min(c.larg-5,w));tmp.w=w;
   const perda=c.larg-w,pct=perda/c.larg,nv=pct<=.12?'ok':pct<=LIM?'wa':'er';
-  $('#rbPrev').innerHTML=sleeve({larg:c.larg,tipo:c.tipo,nominal:nominal(c),cut:w})+`<div class="legend"><span>Mantém <b>${w} mm</b></span><span style="color:var(--er)">Corta <b>${perda} mm</b></span></div>`;
+  $('#rbPrev').innerHTML=sleeve({larg:c.larg,tipo:c.tipo,nominal:nominal(c),cut:w})+`<div class="legend"><span>Mantém <b>${w} mm</b></span><span style="color:var(--er)">Corta <b>${perda/2%1?(perda/2).toFixed(1):perda/2} mm</b> de cada lado</span></div>`;
   $('#rbW').innerHTML=`${w}<span style="font-size:16px;color:var(--mut)"> mm</span>`;$('#rbR').value=w;
-  $('#rbInfo').innerHTML=`<div class="verdict v-${nv}" style="margin:10px 0 0">${ic(pct>LIM?'alert':'scissors',18)}${pct>LIM?`Rebaixe grande (${Math.round(pct*100)}%). Confira se não há camisa mais próxima.`:`${perda} mm serão cortados`}</div>`;
+  $('#rbInfo').innerHTML=`<div class="verdict v-${nv}" style="margin:10px 0 0">${ic(pct>LIM?'alert':'scissors',18)}${pct>LIM?`Rebaixe grande (${Math.round(pct*100)}%). Confira se não há camisa mais próxima.`:`${perda} mm no total — ${perda/2%1?(perda/2).toFixed(1):perda/2} mm de cada lado`}</div>`;
   $('#rbOk').className='btn'+(pct>LIM?' red':'');
 }
 function rebaixar(){const c=byId(tmp.id);gravar('rebaixar',{numero:c.cod,tipo:c.tipo,largura:tmp.w,versao:tmp.versao},`Camisa ${c.cod} agora tem ${tmp.w} mm`).then(j=>{if(j)fechar()})}
