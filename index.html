@@ -297,7 +297,7 @@ function sleeve(o){
   }
   const W=400,vh=118,bh=56,y=14,cy=y+bh/2,pad=22,full=W-2*pad,nom=o.nominal||o.larg,k=full/nom;
   const g=o.gray?'gr':T[o.tipo].k,x0=pad+(nom-o.larg)/2*k,bw=o.larg*k,lado=(nom-o.larg)/2*k;
-  const X=p=>x0+p*k; // posição a partir da borda da etiqueta
+  const X=p=>pad+p*k; // posição a partir da etiqueta interna (ponta da camisa original)
   let s=`<svg viewBox="0 0 ${W} ${vh}" class="slv">`;
   s+=`<rect x="${pad-14}" y="${cy-4}" width="${full+28}" height="8" rx="4" fill="#d3d7df"/>`;
   if(lado>0.5){
@@ -310,21 +310,21 @@ function sleeve(o){
   s+=`<rect x="${kx+8}" y="${y+7}" width="${Math.max(kw-16,0)}" height="${bh*.16}" rx="4" fill="#fff" opacity=".3"/>`;
   if(kw<bw)[kx,kx+kw].forEach(lx=>s+=`<line x1="${lx}" y1="${y-8}" x2="${lx}" y2="${y+bh+8}" stroke="#e5484d" stroke-width="2.5" stroke-dasharray="5 4"/>`);
   // etiqueta (borda esquerda da camisa atual)
-  const ex=kx; // no rebaixe, a etiqueta fica na nova borda
+  const ex=pad; // etiqueta interna: sempre na ponta da camisa original
   s+=`<rect x="${ex+4}" y="${y+bh-22}" width="16" height="16" rx="3" fill="#fff" stroke="#151922" stroke-width="1.5"/><path d="M${ex+8} ${y+bh-16}h8M${ex+8} ${y+bh-12}h5" stroke="#151922" stroke-width="1.5"/>`;
-  s+=`<path d="M${ex} ${y+bh+4}v18" stroke="#151922" stroke-width="1.5"/><text x="${Math.max(4,ex-20)}" y="${y+bh+40}" font-size="12" font-weight="700" fill="#151922">etiqueta</text>`;
-  (o.marks||[]).forEach(m=>{const x=X(Math.min(m.pos,o.larg)),cor=m.grav==='grave'?'#e5484d':'#f5a524';s+=`<circle cx="${x}" cy="${cy}" r="9" fill="${cor}" stroke="#fff" stroke-width="3"/>`;
-    if(m.label){const tx=Math.max(x0+28,Math.min(W-30,x));s+=`<path d="M${x0} ${y+bh+12}H${x}" stroke="${cor}" stroke-width="2" stroke-dasharray="3 3"/><path d="M${x} ${y+bh+4}v12" stroke="${cor}" stroke-width="2"/><text x="${tx}" y="${y+bh+30}" text-anchor="middle" font-size="13" font-weight="800" fill="${cor}">${m.pos} mm</text>`}});
+  s+=`<path d="M${ex} ${y+bh+4}v18" stroke="#151922" stroke-width="1.5"/><text x="${Math.max(4,ex-20)}" y="${y+bh+40}" font-size="12" font-weight="700" fill="#151922">etiqueta interna</text>`;
+  (o.marks||[]).forEach(m=>{const x=X(m.pos),cor=m.grav==='grave'?'#e5484d':'#f5a524';s+=`<circle cx="${x}" cy="${cy}" r="9" fill="${cor}" stroke="#fff" stroke-width="3"/>`;
+    if(m.label){const tx=Math.max(pad+60,Math.min(W-30,x));s+=`<path d="M${pad} ${y+bh+12}H${x}" stroke="${cor}" stroke-width="2" stroke-dasharray="3 3"/><path d="M${x} ${y+bh+4}v12" stroke="${cor}" stroke-width="2"/><text x="${tx}" y="${y+bh+40}" text-anchor="middle" font-size="13" font-weight="800" fill="${cor}">${m.pos} mm</text>`}});
   return s+'</svg>';
 }
 // legenda da camisa: atual / já rebaixado (metade de cada lado) / original
 function legSleeve(c){
-  const nom=nominal(c),reb=nom-c.larg,m=reb/2;
-  return `<div class="sleg"><span><i style="background:linear-gradient(${T[c.tipo].l},${T[c.tipo].d})"></i>Atual <b>${c.larg} mm</b></span>${reb>0?`<span><i class="gh"></i>Já rebaixado <b>${reb} mm</b> <span class="muted">(${m%1?m.toFixed(1):m} de cada lado)</span></span>`:''}<span class="muted">Original ${nom} mm</span></div>`;
+  return `<div class="sleg"><span><i style="background:linear-gradient(${T[c.tipo].l},${T[c.tipo].d})"></i>Atual <b>${c.larg} mm</b></span><span class="muted">Original ${nominal(c)} mm</span></div>`;
 }
 // Barra de comparação (não usada nas telas atuais, mantida por compatibilidade)
 function cmpBar(){return ''}
-function posFromClick(e,svg,c){const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*400,nom=nominal(c),k=356/nom,x0=22+(nom-c.larg)/2*k;return Math.round(Math.max(0,Math.min(c.larg,(x-x0)/k))/5)*5}
+function faixa(c){const nom=nominal(c),ini=Math.ceil((nom-c.larg)/2);return {ini,fim:ini+c.larg}}
+function posFromClick(e,svg,c){const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*400,k=356/nominal(c),f=faixa(c);return Math.max(f.ini,Math.min(f.fim,Math.round((x-22)/k/5)*5))}
 
 /* ===== API ===== */
 async function api(acao,dados={},opts={}){
@@ -521,7 +521,7 @@ function detalhe(id){
     if(!j.ok){el.innerHTML=`<div class="muted">${esc(j.erro)}</div>`;return}
     el.innerHTML=j.eventos.map(h=>{const e=EV[h.acao]||EV.cadastro;return `<div class="ev"><div class="ic" style="background:${e[1]};color:${e[2]}">${ic(e[0],16)}</div>
       <div><div class="tx">${esc(h.texto)}${h.grav?` <span class="tag ${h.grav==='grave'?'er':'wa'}">${esc(h.grav)}</span>`:''}</div>
-      <div class="muted">${esc(h.d)} · ${esc(h.por)}${h.pos!=null?` · a ${h.pos} mm da borda da etiqueta`:''}</div>
+      <div class="muted">${esc(h.d)} · ${esc(h.por)}${h.pos!=null?` · a ${h.pos} mm da etiqueta interna`:''}</div>
       ${h.foto?`<button class="btn link" style="padding:6px 0" onclick="verFoto(this,'${esc(h.foto)}')">${ic('camera',15)} Ver foto</button>`:''}</div></div>`}).join('')||'<div class="muted">Sem registros.</div>';
   });
 }
@@ -575,7 +575,7 @@ function sProblema(id){
     <textarea id="pTx" class="field" rows="2" maxlength="200" placeholder="Ex.: marca aparece no laminado"></textarea>
     <label class="photo" style="margin-top:10px">${ic('camera',18)}<span id="pFt">Adicionar foto</span><input type="file" accept="image/*" capture="environment" onchange="pFoto(this)"></label>
     <div class="btns"><button class="btn" id="pBtn" onclick="salvarProblema()">Registrar marca</button></div>`);
-  $('#tz').onclick=e=>{tmp.pos=posFromClick(e,$('#tz svg'),c);$('#tz').innerHTML=pbSleeve(c);$('#pPos').innerHTML=`Marca a <b>${tmp.pos} mm</b> da borda da etiqueta`};
+  $('#tz').onclick=e=>{tmp.pos=posFromClick(e,$('#tz svg'),c);$('#tz').innerHTML=pbSleeve(c);$('#pPos').innerHTML=`Marca a <b>${tmp.pos} mm</b> da etiqueta interna`};
 }
 const pbSleeve=c=>sleeve({larg:c.larg,tipo:c.tipo,nominal:nominal(c),marks:tmp.pos!=null?[{pos:tmp.pos,grav:tmp.grav,label:1}]:[]});
 function pGrav(g,el){tmp.grav=g;document.querySelectorAll('.ch').forEach(b=>b.classList.remove('on'));el.classList.add('on');$('#tz').innerHTML=pbSleeve(byId(tmp.id));const b=$('#pBtn');b.className='btn'+(g==='grave'?' red':'');b.innerHTML=g==='grave'?ic('truck',18)+'Registrar e enviar para retífica':'Registrar marca'}
