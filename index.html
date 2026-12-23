@@ -505,7 +505,7 @@ function detalhe(id){
   if(user){
     if(c.status==='disp')acts=act('scissors','Rebaixar',`sRebaixe(${q})`,'#7c3aed')+act('alert','Marca',`sProblema(${q})`,'#d97706')+act('wrench','Retífica',`sEnvio(${q})`,'#2563eb');
     if(c.status==='retif')acts=act('check','Voltou da retífica',`sRetorno(${q})`,'#16a34a');
-    links=`<div class="links"><button class="btn link" onclick="sEditar(${q})">${ic('edit',15)} Editar dados</button>${c.status==='disp'?`<button class="btn link" style="color:var(--er)" onclick="sDescarte(${q})">${ic('trash',15)} Descartar</button>`:''}</div>`;
+    links=`<div class="links"><button class="btn link" onclick="sEditar(${q})">${ic('edit',15)} Corrigir dados</button>${c.status==='disp'?`<button class="btn link" style="color:var(--er)" onclick="sDescarte(${q})">${ic('trash',15)} Descartar</button>`:''}</div>`;
   }
   const nAct=(acts.match(/class="act"/g)||[]).length;
   abrir(`${shHead(nome(c),esc(c.obs))}
@@ -551,7 +551,7 @@ function rebaixar(){const c=byId(tmp.id);gravar('rebaixar',{numero:c.cod,tipo:c.
 /* ===== Editar dados ===== */
 function sEditar(id){
   const c=byId(id);tmp={id,versao:c.versao};
-  abrir(`${shHead('Editar camisa '+esc(c.cod),'Corrigir medida ou observação')}
+  abrir(`${shHead('Corrigir camisa '+esc(c.cod),'Largura cadastrada errada? Corrija aqui — não precisa apagar e cadastrar de novo.')}
     <div class="lbl">Largura</div><label class="wfield" style="box-shadow:none;background:var(--soft)"><input id="eW" type="number" inputmode="numeric" value="${c.larg||''}" style="font-size:30px"><span>mm</span></label>
     <div class="hint" style="text-align:left">Para cortar a camisa, use <b>Rebaixar</b> — assim o corte fica registrado como rebaixe.</div>
     <div class="lbl">Observação</div><textarea id="eO" class="field" rows="2" maxlength="200" placeholder="Ex.: só serve na Comexi">${esc(c.obs)}</textarea>
@@ -613,7 +613,7 @@ function salvarRetorno(){const c=byId(tmp.id);gravar('retorno',{numero:c.cod,tip
 function sDescarte(id){
   const c=byId(id);tmp={id,versao:c.versao};
   abrir(`${shHead('Descartar camisa '+esc(c.cod),c.larg+' mm · '+esc(c.tipo))}
-    <div class="note" style="background:var(--er2);color:#9b1c1f">A camisa sai da lista de disponíveis. O histórico continua guardado na planilha.</div>
+    <div class="note" style="background:var(--er2);color:#9b1c1f">Use só quando a camisa não serve mais. <b>Cadastrou com largura errada?</b> Cancele e use <b>Corrigir dados</b>.</div>
     <div class="lbl">Motivo</div><textarea id="dTx" class="field" rows="2" maxlength="200" placeholder="Ex.: sem condição de retífica"></textarea>
     <div class="btns"><button class="btn ghost" onclick="detalhe('${esc(c.id)}')">Cancelar</button><button class="btn red" onclick="descartar()">${ic('trash',18)}Descartar</button></div>`);
 }
@@ -632,9 +632,10 @@ function sNova(){
 function salvarNova(){
   const cod=$('#nC').value.trim(),w=+$('#nW').value;
   if(!/^\d{1,6}$/.test(cod)||!w){toast('Informe número e largura','alert');return}
-  if(camisas.some(c=>c.tipo===tmp.tipo&&+c.cod===+cod)){toast(`Já existe uma ${tmp.tipo} nº ${+cod}`,'alert');return}
+  const ja=camisas.find(c=>c.tipo===tmp.tipo&&+c.cod===+cod);
+  if(ja){toast(`Já existe uma ${tmp.tipo} nº ${+cod}. Abrindo para corrigir…`,'alert');sEditar(ja.id);return}
   if(w>TAM[tmp.tipo]){toast(`${tmp.tipo} nova tem ${TAM[tmp.tipo]} mm — confira a largura`,'alert');return}
-  gravar('cadastrar',{numero:cod,tipo:tmp.tipo,largura:w,observacao:$('#nO').value},`Camisa ${cod} cadastrada`).then(j=>{if(j)fechar()});
+  gravar('cadastrar',{numero:cod,tipo:tmp.tipo,largura:w,observacao:$('#nO').value},null).then(j=>{if(j){fechar();toast(j.recadastro?`Camisa ${+cod} cadastrada de novo (era descartada; histórico mantido)`:`Camisa ${+cod} cadastrada`)}});
 }
 
 /* ===== Navegação ===== */
